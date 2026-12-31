@@ -1,0 +1,1 @@
+export NDK="$ANDROID_HOME/ndk/27.2.12479018"

@@ -1,0 +1,13 @@
+/tools/
+/build/
+/arm/
+/host/
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.p12
+*.gguf
+*.gz
+*.env
+local.properties
