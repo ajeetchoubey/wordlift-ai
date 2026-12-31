@@ -31,3 +31,8 @@ e3e961db0dfb0fc7508b70015280a1e7aae97d5a458840ca08b7d475e59a94ed  hi.gz
 7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20  en.gz
 4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13  vad.gz
 HASHES
+mkdir -p ../../build; cd ../../build
+fetch https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.22.0/onnxruntime-android-1.22.0.aar ort.aar
+echo '04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2  ort.aar' | sha256sum -c -
+unzip -p ort.aar classes.jar >ort.jar
+unzip -jo ort.aar 'jni/arm64-v8a/*.so'

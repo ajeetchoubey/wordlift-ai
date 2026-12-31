@@ -19,7 +19,7 @@ class WriterService:Service(){
             .putExtra("writer",true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b=Notification.Builder(this,channel)
             .setSmallIcon(if(done)android.R.drawable.stat_sys_download_done else android.R.drawable.stat_sys_download)
-            .setContentTitle("WordLift · Qwen3 ${packs[pack].size}B").setContentText(Download.status)
+            .setContentTitle(if(pack==2)"WordLift · Mend" else "WordLift · Qwen3 ${packs[pack].size}B").setContentText(Download.status)
             .setContentIntent(open).setOnlyAlertOnce(true).setAutoCancel(done).setOngoing(!done)
         if(!done){
             val pct=Download.percent
@@ -53,7 +53,7 @@ class WriterService:Service(){
             return START_NOT_STICKY
         }
         val i=intent?.getIntExtra("pack",-1)?:-1
-        if(i !in packs.indices){stopSelfResult(startId);return START_NOT_STICKY}
+        if(i !in groups.indices){stopSelfResult(startId);return START_NOT_STICKY}
         if(Download.active>=0)return START_NOT_STICKY
         pack=i
         try {

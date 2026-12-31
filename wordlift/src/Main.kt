@@ -69,7 +69,7 @@ class Main:Activity(){
         setContentView(scroll)
         val top=row()
         top.item(ImageView(this).apply{setImageResource(resources.getIdentifier("logo","drawable",packageName))},36,0,36)
-        top.item(label("WordLift 0.3",20,ink,true),-2,0,0,1f,10)
+        top.item(label("WordLift 0.4",20,ink,true),-2,0,0,1f,10)
         model=btn("Writer"){manager()}
         top.item(model,44,0,114)
         body.item(top)
@@ -147,8 +147,8 @@ class Main:Activity(){
     }
     private fun refresh(){
         for((s,b) in buttons){b.background=shape(if(mode==s)pine else mist,13);b.setTextColor(if(mode==s)Color.WHITE else ink);b.isSelected=mode==s}
-        val ok=Engine.ready(this)
-        model.text=if(ok)"${Engine.selected(this).size}B  ▾" else "Get writer"
+        val ok=Engine.ready(this,mode)
+        model.text=if(mode==QUICK&&ok)"Mend  ▾" else if(ok)"${Engine.selected(this).size}B  ▾" else "Get writer"
         action.text=if(ok)"Rewrite  →" else "Download writer  ↓"
         note.text=if(ok)"Voice and writing run on this device." else "Voice is ready offline. Download a writer to rewrite."
     }
@@ -172,7 +172,7 @@ class Main:Activity(){
     }
     private fun rewrite(){
         if(busy)return
-        if(!Engine.ready(this))return manager()
+        if(!Engine.ready(this,mode))return manager()
         val s=draft.text.toString().trim()
         if(s.isEmpty())return toast("Add some text first.")
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(draft.windowToken,0)
@@ -229,7 +229,7 @@ class Main:Activity(){
         override fun run(){
             if(!busy){
                 if(Download.active>=0){
-                    tracking=true;note.text=Download.status;action.text=if(Engine.ready(this@Main))"Rewrite  →" else "View download"
+                    tracking=true;note.text=Download.status;action.text=if(Engine.ready(this@Main,mode))"Rewrite  →" else "View download"
                 }else if(tracking){tracking=false;refresh();note.text=Download.status}
             }
             Engine.ui.postDelayed(this,1000)
@@ -256,14 +256,16 @@ class Main:Activity(){
         if(busy)return
         val v=col(20)
         v.item(label("Offline writer",23,ink,true))
-        v.item(label("Choose one Qwen3 model. Lite works best for English. Hindi and Hinglish are experimental. Downloads continue in the background. Wi-Fi is recommended. Tap Resume after an interruption.",14,muted),-2,10)
+        v.item(label("Mend powers Quick grammar for short English text only. Choose Qwen3 Lite or Standard for all other styles and translation. Downloads continue in the background. Tap Resume after an interruption.",14,muted),-2,10)
         val status=label("",14,pine,true)
-        val choices=packs.mapIndexed{i,p->
+        val choices=groups.mapIndexed{i,files->
+            val p=files.first()
             val b=btn("",mist,pine){
                 when{
                     Download.active==i->Download.pause=true
                     Download.active>=0->toast("Pause the current download first")
-                    p.file(this).length()==p.bytes->{Engine.pref(this).edit().putInt("model",i).apply();Download.status="Selected ${p.size}B";refresh()}
+                    i==2 && files.all{it.installed(this)}->{mode=QUICK;Download.status="Quick grammar ready";refresh()}
+                    i!=2 && p.installed(this)->{Engine.pref(this).edit().putInt("model",i).apply();Download.status="Selected ${p.size}B";refresh()}
                     else->getWriter(i)
                 }
             };v.item(b,56,12);b
@@ -276,11 +278,12 @@ class Main:Activity(){
         v.post(object:Runnable{override fun run(){
             if(!dialog.isShowing || isDestroyed)return
             choices.forEachIndexed{i,b->
-                val p=packs[i];val prefix=if(i==0)"Lite · 397 MB" else "Standard · 1.11 GB"
+                val files=groups[i];val p=files.first();val prefix=if(i==2)"Mend · 150 MB" else if(i==0)"Lite · 397 MB" else "Standard · 1.11 GB"
                 val label=when{
                     Download.active==i->"Pause"
-                    p.file(this@Main).length()==p.bytes->if(Engine.selected(this@Main)==p)"Selected" else "Use"
-                    Download.partial(this@Main,p).length()>0->"Resume"
+                    i==2 && files.all{it.installed(this@Main)}->"Ready"
+                    i!=2 && p.installed(this@Main)->if(Engine.selected(this@Main)==p)"Selected" else "Use"
+                    files.any{it.installed(this@Main)||Download.partial(this@Main,it).length()>0}->"Resume"
                     else->"Download"
                 }
                 b.text="$prefix   ·   $label"
@@ -294,13 +297,13 @@ class Main:Activity(){
                 0->manager()
                 1->startActivity(Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS))
                 2->getSystemService(InputMethodManager::class.java).showInputMethodPicker()
-                3->if(busy||Download.active!=-1)toast("Finish or pause first") else AlertDialog.Builder(this).setMessage("Remove all downloaded writers and partial downloads?").setPositiveButton("Remove"){_,_->packs.forEach{it.file(this).delete();Download.partial(this,it).delete()};Download.status="";refresh()}.setNegativeButton("Cancel",null).show()
+                3->if(busy||Download.active!=-1)toast("Finish or pause first") else AlertDialog.Builder(this).setMessage("Remove all downloaded writers and partial downloads?").setPositiveButton("Remove"){_,_->groups.flatten().forEach{it.file(this).delete();Download.partial(this,it).delete()};Download.status="";refresh()}.setNegativeButton("Cancel",null).show()
                 5->AlertDialog.Builder(this).setTitle("Keyboard height").setItems(arrayOf("Compact","Standard","Tall")){_,n->
                     Engine.pref(this).edit().putInt("scale",listOf(90,100,110)[n]).apply()
                     toast("Reopen the keyboard to apply")
                 }.show()
                 6->runCatching{startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/ajeetchoubey/wordlift-ai/releases")))}.onFailure{toast("Open the WordLift releases page on GitHub")}
-                4->AlertDialog.Builder(this).setTitle("On this device").setMessage("No account, message history or cloud rewriting. Recording stops when you leave. Only copy text you want on the system clipboard. Internet access is used for model downloads.\n\nWordLift AI 0.3 • TinyASR (Telegram), Qwen3 (Qwen Team, Unsloth GGUF), Silero VAD, llama.cpp and Kotlin.\n\n"+assets.open("licenses.txt").bufferedReader().use{it.readText()}).setPositiveButton("Close",null).show()
+                4->AlertDialog.Builder(this).setTitle("On this device").setMessage("No account, message history or cloud rewriting. Recording stops when you leave. Only copy text you want on the system clipboard. Internet access is used for model downloads.\n\nWordLift AI 0.4 • TinyASR (Telegram), Qwen3 (Qwen Team, Unsloth GGUF), Silero VAD, llama.cpp and Kotlin.\n\n"+assets.open("licenses.txt").bufferedReader().use{it.readText()}).setPositiveButton("Close",null).show()
             }
         }.show()
     }

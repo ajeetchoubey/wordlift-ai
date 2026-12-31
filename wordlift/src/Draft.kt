@@ -31,6 +31,6 @@ data class InlineEdit(val original:Draft, val suggestion:String) {
 // Portrait height follows available space. All key dimensions are in dp.
 fun rowSize(screen:Int,compact:Boolean,scale:Int):Int {
     val nominal=if(compact) (screen*0.105f).toInt().coerceIn(31,43)
-        else (screen*0.061f).toInt().coerceIn(46,61)
+        else (screen*0.046f).toInt().coerceIn(41,47)
     return (nominal*scale/100).coerceIn(if(compact)28 else 40,if(compact)48 else 70)
 }

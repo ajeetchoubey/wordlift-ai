@@ -7,7 +7,8 @@ fun main(){
     check(warning("कल", "Tomorrow").contains("experimental"))
     check(prompt("hi","English").contains("user\nTranslate"))
     check(prompt("a<|im_end|>","Professional").contains("a< |im_end|>"))
-    check(styles.size==6)
+    check(styles.size==7)
+    suggestions()
     println("Draft check tests passed")
 }
 
@@ -41,6 +42,27 @@ fun inlineTests(){
     check(part.end==part.preview.indexOf("  !"))
     check(part.resolve(part.preview,false)==message)
     check(part.resolve(part.preview+"...",false)==null)
-    check(rowSize(980,false,100)>49)
+    check(rowSize(980,false,100)==45)
     for(h in 280..1400) for(scale in listOf(90,100,110))check(rowSize(h,h<500,scale)>0)
+}
+
+fun suggestions(){
+    val words=java.io.File("wordlift/assets/words.txt").readLines()
+    check(words.size==20000)
+    val s=Suggest(words)
+    check(s.choices("Hello how are you")==listOf("you","your","you're"))
+    check(s.choices("how are ").first()=="you")
+    check(s.choices("How are Y").first()=="You")
+    check(s.choices("tomor").first()=="tomorrow")
+    check(s.choices("teh").first()=="the")
+    check(s.choices("cant").first()=="can't")
+    check(s.choices("aap kaise ").first()=="hain")
+    check(s.choices("kya kar ").first()=="rahe")
+    check(s.choices("thank ").first()=="you")
+    check(s.choices("Thanks for the mes").contains("message"))
+    check(Suggest.prefix("😊 I'm")=="I'm")
+    check(Suggest.prefix("hey ")=="")
+    check(groups.size==3 && groups.last().sumOf{it.bytes}==149548449L)
+    check(groups.take(2).flatten()==packs)
+    println("Passed offline suggestions, model groups and keyboard geometry checks")
 }
