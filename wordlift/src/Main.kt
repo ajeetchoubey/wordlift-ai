@@ -69,7 +69,7 @@ class Main:Activity(){
         setContentView(scroll)
         val top=row()
         top.item(ImageView(this).apply{setImageResource(resources.getIdentifier("logo","drawable",packageName))},36,0,36)
-        top.item(label("WordLift AI",21,ink,true),-2,0,0,1f,10)
+        top.item(label("WordLift 0.2",20,ink,true),-2,0,0,1f,10)
         model=btn("Writer"){manager()}
         top.item(model,44,0,114)
         body.item(top)
@@ -135,6 +135,7 @@ class Main:Activity(){
             Intent.ACTION_SEND->intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
             else->""})
         body.isFocusableInTouchMode=true;body.requestFocus()
+        if(intent.getBooleanExtra("writer",false))body.post{if(!isFinishing && !isDestroyed)manager()}
         refresh()
     }
     private lateinit var languageButton:Button
@@ -266,7 +267,7 @@ class Main:Activity(){
                 1->startActivity(Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS))
                 2->getSystemService(InputMethodManager::class.java).showInputMethodPicker()
                 3->if(busy||Download.active!=-1)toast("Finish or pause first") else AlertDialog.Builder(this).setMessage("Remove all downloaded writers and partial downloads?").setPositiveButton("Remove"){_,_->packs.forEach{it.file(this).delete();Download.partial(this,it).delete()};Download.status="";refresh()}.setNegativeButton("Cancel",null).show()
-                4->AlertDialog.Builder(this).setTitle("On this device").setMessage("No account, message history or cloud rewriting. Recording stops when you leave. Only copy text you want on the system clipboard. Internet access is used for model downloads.\n\nWordLift AI 0.1 • TinyASR (Telegram), Qwen3 (Qwen Team, Unsloth GGUF), Silero VAD, llama.cpp and Kotlin.\n\n"+assets.open("licenses.txt").bufferedReader().use{it.readText()}).setPositiveButton("Close",null).show()
+                4->AlertDialog.Builder(this).setTitle("On this device").setMessage("No account, message history or cloud rewriting. Recording stops when you leave. Only copy text you want on the system clipboard. Internet access is used for model downloads.\n\nWordLift AI 0.2 • TinyASR (Telegram), Qwen3 (Qwen Team, Unsloth GGUF), Silero VAD, llama.cpp and Kotlin.\n\n"+assets.open("licenses.txt").bufferedReader().use{it.readText()}).setPositiveButton("Close",null).show()
             }
         }.show()
     }

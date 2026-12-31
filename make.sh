@@ -16,6 +16,6 @@ if [ ! -e build/sign.p12 ]; then
 umask 077; openssl rand -hex 32 > build/pwd
 keytool -genkeypair -alias wordlift -keyalg RSA -keysize 3072 -validity 10000 -keystore build/sign.p12 -storepass:file build/pwd -dname 'CN=WordLift Personal Test'
 fi
-apksigner sign --ks build/sign.p12 --ks-pass file:build/pwd --out WordLift-AI-0.1.apk build/aligned.apk
-apksigner verify --verbose --print-certs WordLift-AI-0.1.apk
-aapt dump badging WordLift-AI-0.1.apk | head -20
+apksigner sign --ks build/sign.p12 --ks-pass file:build/pwd --out WordLift-AI-0.2.apk build/aligned.apk
+apksigner verify --verbose --print-certs WordLift-AI-0.2.apk
+aapt dump badging WordLift-AI-0.2.apk | head -20

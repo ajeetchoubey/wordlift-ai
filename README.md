@@ -1,25 +1,29 @@
 # WordLift AI for Android
 
-An offline writing assistant with Hindi and English dictation, an editor, Android's selected-text action and an optional English keyboard.
+Offline Hindi and English dictation, an editor, a selected-text action and an optional Android keyboard.
 
-**[Download the signed Android beta](https://github.com/ajeetchoubey/wordlift-ai/releases/download/v0.1.0/WordLift-AI-0.1.apk)** · 68.2 MB · Android 8.0 or later · ARM64
+**[Download WordLift 0.2 for Android](https://github.com/ajeetchoubey/wordlift-ai/releases/download/v0.2.0/WordLift-AI-0.2.apk)** · ARM64 · Android 8 or later
 
-## First use
+## Set up the 0.2 beta
 
-1. Install the APK and open WordLift AI. Your current keyboard can stay enabled.
-2. Choose Hindi or English and tap **Dictate**. Grant microphone access if you want voice input. Tap **Stop** within 60 seconds.
-3. For rewriting, tap **Get writer** and choose Lite (397 MB) or Standard (1.11 GB). Keep the app open on Wi-Fi while downloading. The app checks the model's SHA-256 before using it.
-4. Pick a writing style and tap **Rewrite**. Review the result before copying or replacing text.
+This is a separate, test-signed installation. You can keep the previous app. Models and keyboard settings are private to each installation.
 
-The voice packs are included. Writing models are downloaded from Hugging Face. Voice and writing inference run on the phone. No account or paid service is required.
+1. Open **WordLift 0.2**. Tap **Get writer** and download either Lite (397 MB) or Standard (1.11 GB) over Wi-Fi. Keep the app open until verification finishes. The bundled voice packs work without this download.
+2. In **Settings → Enable optional keyboard**, enable **WordLift 0.2**. Then open **Settings → Choose keyboard** and select **WordLift 0.2**.
+3. Open a message field. Type a draft and tap **Professional**. Leave the cursor in the message to use the whole draft or select a passage to rewrite only those words. Some apps may require **Select all**.
+4. Review the suggestion. **Replace** checks the text again before committing. **Copy** puts the suggestion on the system clipboard. **Cancel** dismisses the preview. The app never sends messages for you.
 
-## Beta status
+Tap **EN** to switch keyboards. The WordLift label on the bottom row is the space bar. The keyboard follows the system theme. To keep your usual keyboard, try selecting text and choosing WordLift 0.2 from the Android selection menu in apps that support it.
 
-The APK signature and package were checked. The native engines were exercised on desktop. Android installation, the keyboard, in-app downloads and performance still need phone testing. Hindi and Hinglish are experimental. In tests, the Lite writer sometimes changed meaning or mistranslated text. Check names, amounts, dates and negative statements. Avoid using sensitive text in the beta.
+## Limits and privacy
+
+Drafts are read for rewriting when you tap an action. Processing runs on your phone. No account is required. Writing models come from Hugging Face. Avoid using sensitive data in this beta. Check names, amounts, dates, and negative statements. Hindi and Hinglish rewrites can change meaning. Text input is limited to 1,600 UTF-16 units per rewrite. Cancelling dismisses the pending result, but the local computation may continue until it finishes.
+
+The beta has no floating overlay. The keyboard layout, in-app downloads and WhatsApp integration still need testing on physical devices.
 
 ## Build and attribution
 
-See [Build instructions](BUILD.md) and [third-party licenses](wordlift/assets/licenses.txt). The distributed APK is signed with a personal test certificate. Local builds use your own key.
+See [Build instructions](BUILD.md) and [third-party licenses](wordlift/assets/licenses.txt). The 0.2 APK reuses the 0.1 native library and voice packs. The Kotlin UI and Android manifest were rebuilt.
 
 - [Telegram TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) and [Rust runtime](https://github.com/dkaraush/tinyasr)
 - [Silero VAD](https://github.com/snakers4/silero-vad)
