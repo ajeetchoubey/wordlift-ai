@@ -69,7 +69,7 @@ class Main:Activity(){
         setContentView(scroll)
         val top=row()
         top.item(ImageView(this).apply{setImageResource(resources.getIdentifier("logo","drawable",packageName))},36,0,36)
-        top.item(label("WordLift 0.2",20,ink,true),-2,0,0,1f,10)
+        top.item(label("WordLift 0.3",20,ink,true),-2,0,0,1f,10)
         model=btn("Writer"){manager()}
         top.item(model,44,0,114)
         body.item(top)
@@ -222,27 +222,55 @@ class Main:Activity(){
     override fun onPause(){if(recording){discard=true;recording=false};super.onPause()}
     override fun onRequestPermissionsResult(code:Int,p:Array<out String>,r:IntArray){
         super.onRequestPermissionsResult(code,p,r)
-        if(code==1 && r.firstOrNull()==PackageManager.PERMISSION_GRANTED)toggle() else note.text="Allow microphone access in Settings for dictation."
+        if(code!=1)return
+        if(r.firstOrNull()==PackageManager.PERMISSION_GRANTED)toggle() else note.text="Allow microphone access in Settings for dictation."
+    }
+    private val monitor=object:Runnable{
+        override fun run(){
+            if(!busy){
+                if(Download.active>=0){
+                    tracking=true;note.text=Download.status;action.text=if(Engine.ready(this@Main))"Rewrite  →" else "View download"
+                }else if(tracking){tracking=false;refresh();note.text=Download.status}
+            }
+            Engine.ui.postDelayed(this,1000)
+        }
+    }
+    private var tracking=false
+    override fun onResume(){
+        super.onResume()
+        if(!busy)refresh()
+        Engine.ui.removeCallbacks(monitor);Engine.ui.post(monitor)
+    }
+    override fun onStop(){Engine.ui.removeCallbacks(monitor);super.onStop()}
+    private fun getWriter(i:Int){
+        try{
+            startForegroundService(Intent(this,WriterService::class.java).putExtra("pack",i))
+            tracking=true
+            if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && !Engine.pref(this).getBoolean("asked",false)){
+                Engine.pref(this).edit().putBoolean("asked",true).apply()
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),2)
+            }
+        }catch(e:Exception){Download.status="Open WordLift to retry the download."}
     }
     private fun manager(){
         if(busy)return
         val v=col(20)
         v.item(label("Offline writer",23,ink,true))
-        v.item(label("Choose one Qwen3 model. Lite works best for English. Hindi and Hinglish are experimental. Keep this screen open on Wi-Fi. You can resume an interrupted download.",14,muted),-2,10)
+        v.item(label("Choose one Qwen3 model. Lite works best for English. Hindi and Hinglish are experimental. Downloads continue in the background. Wi-Fi is recommended. Tap Resume after an interruption.",14,muted),-2,10)
         val status=label("",14,pine,true)
         val choices=packs.mapIndexed{i,p->
             val b=btn("",mist,pine){
                 when{
                     Download.active==i->Download.pause=true
                     Download.active>=0->toast("Pause the current download first")
-                    p.file(this).exists()->{Engine.pref(this).edit().putInt("model",i).apply();Download.status="Selected ${p.size}B";refresh()}
-                    else->Download.start(applicationContext,i)
+                    p.file(this).length()==p.bytes->{Engine.pref(this).edit().putInt("model",i).apply();Download.status="Selected ${p.size}B";refresh()}
+                    else->getWriter(i)
                 }
             };v.item(b,56,12);b
         }
         v.item(status,-2,12)
         v.item(label("Downloads come from Hugging Face. Your drafts and recordings stay on this phone.",13,muted),-2,12)
-        val dialog=AlertDialog.Builder(this).setView(v).setPositiveButton("Done",null).create()
+        val dialog=AlertDialog.Builder(this).setView(ScrollView(this).apply{addView(v)}).setPositiveButton("Done",null).create()
         dialog.setOnDismissListener{refresh()}
         dialog.show()
         v.post(object:Runnable{override fun run(){
@@ -251,7 +279,7 @@ class Main:Activity(){
                 val p=packs[i];val prefix=if(i==0)"Lite · 397 MB" else "Standard · 1.11 GB"
                 val label=when{
                     Download.active==i->"Pause"
-                    p.file(this@Main).exists()->if(Engine.selected(this@Main)==p)"Selected" else "Use"
+                    p.file(this@Main).length()==p.bytes->if(Engine.selected(this@Main)==p)"Selected" else "Use"
                     Download.partial(this@Main,p).length()>0->"Resume"
                     else->"Download"
                 }
@@ -261,13 +289,18 @@ class Main:Activity(){
         }})
     }
     private fun settings(){
-        AlertDialog.Builder(this).setTitle("WordLift AI").setItems(arrayOf("Offline writer","Enable optional keyboard","Choose keyboard","Remove writing models","Privacy & licenses")){_,i->
+        AlertDialog.Builder(this).setTitle("WordLift AI").setItems(arrayOf("Offline writer","Enable optional keyboard","Choose keyboard","Remove writing models","Privacy & licenses","Keyboard height","Check for updates")){_,i->
             when(i){
                 0->manager()
                 1->startActivity(Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS))
                 2->getSystemService(InputMethodManager::class.java).showInputMethodPicker()
                 3->if(busy||Download.active!=-1)toast("Finish or pause first") else AlertDialog.Builder(this).setMessage("Remove all downloaded writers and partial downloads?").setPositiveButton("Remove"){_,_->packs.forEach{it.file(this).delete();Download.partial(this,it).delete()};Download.status="";refresh()}.setNegativeButton("Cancel",null).show()
-                4->AlertDialog.Builder(this).setTitle("On this device").setMessage("No account, message history or cloud rewriting. Recording stops when you leave. Only copy text you want on the system clipboard. Internet access is used for model downloads.\n\nWordLift AI 0.2 • TinyASR (Telegram), Qwen3 (Qwen Team, Unsloth GGUF), Silero VAD, llama.cpp and Kotlin.\n\n"+assets.open("licenses.txt").bufferedReader().use{it.readText()}).setPositiveButton("Close",null).show()
+                5->AlertDialog.Builder(this).setTitle("Keyboard height").setItems(arrayOf("Compact","Standard","Tall")){_,n->
+                    Engine.pref(this).edit().putInt("scale",listOf(90,100,110)[n]).apply()
+                    toast("Reopen the keyboard to apply")
+                }.show()
+                6->runCatching{startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/ajeetchoubey/wordlift-ai/releases")))}.onFailure{toast("Open the WordLift releases page on GitHub")}
+                4->AlertDialog.Builder(this).setTitle("On this device").setMessage("No account, message history or cloud rewriting. Recording stops when you leave. Only copy text you want on the system clipboard. Internet access is used for model downloads.\n\nWordLift AI 0.3 • TinyASR (Telegram), Qwen3 (Qwen Team, Unsloth GGUF), Silero VAD, llama.cpp and Kotlin.\n\n"+assets.open("licenses.txt").bufferedReader().use{it.readText()}).setPositiveButton("Close",null).show()
             }
         }.show()
     }

@@ -1,29 +1,32 @@
 # WordLift AI for Android
 
-Offline Hindi and English dictation, an editor, a selected-text action and an optional Android keyboard.
+On-device dictation, rewriting and an optional English keyboard for ARM64 devices running Android 8 or later.
 
-**[Download WordLift 0.2 for Android](https://github.com/ajeetchoubey/wordlift-ai/releases/download/v0.2.0/WordLift-AI-0.2.apk)** · ARM64 · Android 8 or later
+**[Download WordLift 0.3](https://github.com/ajeetchoubey/wordlift-ai/releases/download/v0.3.0/WordLift-AI-0.3.apk)**
 
-## Set up the 0.2 beta
+## Update or install
 
-This is a separate, test-signed installation. You can keep the previous app. Models and keyboard settings are private to each installation.
+Already using 0.2? Open the APK and choose **Update**. Keep your existing installation and its app data. Version 0.3 uses the same package ID, signing certificate and writer files. The older 0.1 app has a separate identity. **Settings → Check for updates** opens the GitHub releases page for manual installation.
 
-1. Open **WordLift 0.2**. Tap **Get writer** and download either Lite (397 MB) or Standard (1.11 GB) over Wi-Fi. Keep the app open until verification finishes. The bundled voice packs work without this download.
-2. In **Settings → Enable optional keyboard**, enable **WordLift 0.2**. Then open **Settings → Choose keyboard** and select **WordLift 0.2**.
-3. Open a message field. Type a draft and tap **Professional**. Leave the cursor in the message to use the whole draft or select a passage to rewrite only those words. Some apps may require **Select all**.
-4. Review the suggestion. **Replace** checks the text again before committing. **Copy** puts the suggestion on the system clipboard. **Cancel** dismisses the preview. The app never sends messages for you.
+For a first installation, choose **Get writer** and select Lite (397 MB) or Standard (1.11 GB). The two speech recognition packs are included. Downloads continue when you switch apps. Allow notifications for progress and a Pause action. After force-stop, interrupted connectivity or a reboot, open Get writer and tap Resume. The app verifies the model before use.
 
-Tap **EN** to switch keyboards. The WordLift label on the bottom row is the space bar. The keyboard follows the system theme. To keep your usual keyboard, try selecting text and choosing WordLift 0.2 from the Android selection menu in apps that support it.
+## Keyboard
 
-## Limits and privacy
+In WordLift settings, enable the optional keyboard and choose WordLift 0.3. In a compatible text field:
 
-Drafts are read for rewriting when you tap an action. Processing runs on your phone. No account is required. Writing models come from Hugging Face. Avoid using sensitive data in this beta. Check names, amounts, dates, and negative statements. Hindi and Hinglish rewrites can change meaning. Text input is limited to 1,600 UTF-16 units per rewrite. Cancelling dismisses the pending result, but the local computation may continue until it finishes.
+1. Type a message or select part of it. Choose **Fix**, **Professional** or **English**.
+2. The toolbar displays progress. Typing while the model works discards its pending result. You can also tap × to dismiss it. Computation may continue until the model finishes.
+3. Review the rewrite in your app’s message field. **✓** keeps the change and **×** restores the original. Resolve the preview before typing further. If the field has already changed, the keyboard avoids restoring over newer edits.
 
-The beta has no floating overlay. The keyboard layout, in-app downloads and WhatsApp integration still need testing on physical devices.
+**Review before sending.** The preview lives in the host app. That app can save or send the visible draft before you confirm it. WordLift cannot intercept the host app’s Send button. Some editors do not support inline composition or access to the full draft.
 
-## Build and attribution
+Use **😊** for emoji, **?123** for symbols and **2/2** for additional symbols. Double-tap Shift for caps lock. Hold Backspace to repeat or hold the spacebar to switch keyboards. Choose Compact, Standard or Tall in **Settings → Keyboard height**.
 
-See [Build instructions](BUILD.md) and [third-party licenses](wordlift/assets/licenses.txt). The 0.2 APK reuses the 0.1 native library and voice packs. The Kotlin UI and Android manifest were rebuilt.
+## Privacy and limits
+
+Writing and transcription run on the phone. Model downloads use Hugging Face. No account is required. Avoid sensitive text in the beta. Review dates, amounts, names, links and negative statements. Hindi and Hinglish rewriting can change meaning. Each rewrite accepts up to 1,600 UTF-16 units. No floating overlay is used.
+
+The keyboard and background transfer changes need physical-device verification. [Build instructions](BUILD.md) and [third-party licenses](wordlift/assets/licenses.txt) are included.
 
 - [Telegram TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) and [Rust runtime](https://github.com/dkaraush/tinyasr)
 - [Silero VAD](https://github.com/snakers4/silero-vad)

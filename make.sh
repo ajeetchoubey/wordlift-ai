@@ -12,10 +12,17 @@ mkdir -p build/dex/lib/arm64-v8a
 cp arm/libwordlift.so build/dex/lib/arm64-v8a/
 (cd build/dex; zip -q ../base.apk classes*.dex lib/arm64-v8a/*.so)
 zipalign -f -P 16 4 build/base.apk build/aligned.apk
-if [ ! -e build/sign.p12 ]; then
-umask 077; openssl rand -hex 32 > build/pwd
-keytool -genkeypair -alias wordlift -keyalg RSA -keysize 3072 -validity 10000 -keystore build/sign.p12 -storepass:file build/pwd -dname 'CN=WordLift Personal Test'
+# A missing signing key must never silently create an incompatible release.
+if [ "${LOCAL_DEVELOPMENT:-0}" != 1 ]; then
+    expected=b3410260fb1cd1027cf184e74df94a4a0314f651e26f8d779222a781a0f3a943
+    got=$(keytool -exportcert -keystore build/sign.p12 -storepass:file build/pwd -alias wordlift | sha256sum | cut -d' ' -f1)
+    [ "$got" = "$expected" ] || { echo "Missing or mismatched WordLift beta key" >&2; exit 1; }
+else
+    if [ ! -e build/sign.p12 ]; then
+    umask 077; openssl rand -hex 32 > build/pwd
+    keytool -genkeypair -alias wordlift -keyalg RSA -keysize 3072 -validity 10000 -keystore build/sign.p12 -storepass:file build/pwd -dname 'CN=WordLift Personal Test'
+    fi
 fi
-apksigner sign --ks build/sign.p12 --ks-pass file:build/pwd --out WordLift-AI-0.2.apk build/aligned.apk
-apksigner verify --verbose --print-certs WordLift-AI-0.2.apk
-aapt dump badging WordLift-AI-0.2.apk | head -20
+apksigner sign --ks build/sign.p12 --ks-pass file:build/pwd --out WordLift-AI-0.3.apk build/aligned.apk
+apksigner verify --verbose --print-certs WordLift-AI-0.3.apk
+aapt dump badging WordLift-AI-0.3.apk | head -20

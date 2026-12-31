@@ -43,7 +43,7 @@ fun prompt(text:String,mode:String):String {
 fun warning(a:String,b:String):String {
     val r=Regex("""https?://\S+|[\w.+-]+@[\w.-]+|\p{N}+""")
     fun parts(s:String)=r.findAll(s).map{it.value}.toList().sorted()
-    val neg=Regex("""(?i)\b(nahi|nahin|nhi|नहीं|नही|मत|not|cannot|never|no|unable|\w+n['’]t)\b""")
+    val neg=Regex("""(?i)\b(nahi|nahin|nhi|नहीं|नही|मत|not|cannot|cant|dont|doesnt|didnt|isnt|wasnt|wont|couldnt|shouldnt|never|no|unable|\w+n['’]t)\b""")
     if(neg.containsMatchIn(a)!=neg.containsMatchIn(b))return "Check carefully. The meaning may have reversed."
     if(parts(a)==parts(b) && Regex("""[ऀ-ॿ]|(?i)\b(kal|aaj|hai|mera|mujhe|mai|mein|kya|nahi|nhi)\b""").containsMatchIn(a))return "Hindi and Hinglish are experimental. Verify the meaning."
     return if(parts(a)!=parts(b)) "Check numbers and links. They changed." else if(a.trim()==b.trim()) "No changes suggested." else "Check names, dates and meaning before using."
@@ -92,17 +92,19 @@ object Engine {
     }
 }
 object Download {
+    @Volatile var percent=-1
     @Volatile var active=-1
     @Volatile var pause=false
     @Volatile var status=""
     private val io=Executors.newSingleThreadExecutor()
     fun partial(c:Context,p:Pack)=File(c.filesDir,p.filename+".part")
     fun start(c:Context,i:Int){
-        if(active!=-1)return
+        if(active!=-1 || i !in packs.indices)return
         active=i; pause=false;status="Connecting…"
         io.execute {
             val p=packs[i];val tmp=partial(c,p)
             try {
+                if(tmp.length()>p.bytes)tmp.delete()
                 check(c.filesDir.usableSpace>p.bytes-tmp.length()+100000000){"Free up storage and retry."}
                 while(tmp.length()<p.bytes && !pause){
                     val pos=tmp.length()
@@ -118,6 +120,7 @@ object Download {
                             while(!pause){
                                 val n=ins.read(b); if(n<0)break
                                 done+=n;check(done<=p.bytes){"Unexpected file size."};out.write(b,0,n)
+                                percent=(done*100/p.bytes).toInt()
                                 status="Downloading  ·  ${done*100/p.bytes}%"
                             }
                         }}
@@ -125,7 +128,7 @@ object Download {
                     }finally{conn.disconnect()}
                 }
                 if(pause)status="Paused" else {
-                    status="Verifying model…"
+                    percent=-1;status="Verifying model…"
                     val md=MessageDigest.getInstance("SHA-256")
                     tmp.inputStream().use{val buf=ByteArray(131072);while(true){val n=it.read(buf);if(n<0)break;md.update(buf,0,n)}}
                     if(md.digest().joinToString(""){"%02x".format(it)}!=p.hash){tmp.delete();error("Verification failed. Download again.")}
